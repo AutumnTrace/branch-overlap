@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }}, Go ${{ matrix.go }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        go: ['1.27.x']
+        include:
+          # go.mod says 1.26.0; keep that honest.
+          - os: ubuntu-latest
+            go: '1.26.x'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go }}
+      - run: git --version
+      - name: gofmt
+        if: runner.os == 'Linux'
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - run: go vet ./...
+      - run: go test ./...
+      - name: Race detector
+        if: runner.os == 'Linux'
+        run: go test -race ./...
+      - name: README example (expects exit status 1)
+        run: |
+          go build -o bin/ ./cmd/branch-overlap
+          ./bin/branch-overlap demo-repo demo
+          cd demo
+          status=0
+          ../bin/branch-overlap check main feature/login feature/billing feature/docs || status=$?
+          test "$status" -eq 1
+
+  package:
+    name: Package and smoke-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+      - run: go run ./tools/release -version 0.0.0-ci -out dist
+      - run: cd dist && sha256sum -c branch-overlap_0.0.0-ci_checksums.txt

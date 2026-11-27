@@ -466,3 +466,31 @@ func TestBareRepository(t *testing.T) {
 	must(t, err)
 	equal(t, "report from the bare clone", fromBare, fromClone)
 }
+
+// Documents a limitation rather than a feature: each pair below merges
+// cleanly, but once feature/a and feature/b are merged, lib/ has moved to
+// pkg/ as a whole and feature/c's new lib/c.txt conflicts. The check is
+// pairwise and does not try integration orders.
+func TestPairwiseCleanCanStillConflictInSequence(t *testing.T) {
+	t.Parallel()
+	r := newRepo(t, map[string]string{"lib/a.txt": "a\n", "lib/b.txt": "b\n"})
+	branch(t, r, "feature/a", fixture.Step{Msg: "move a", Move: [][2]string{{"lib/a.txt", "pkg/a.txt"}}})
+	branch(t, r, "feature/b", fixture.Step{Msg: "move b", Move: [][2]string{{"lib/b.txt", "pkg/b.txt"}}})
+	branch(t, r, "feature/c", edit("lib/c.txt", "c\n", "add c"))
+
+	rep, err := check(t, r, "main", "feature/a", "feature/b", "feature/c")
+	must(t, err)
+	if rep.Conflicting() != 0 {
+		t.Fatalf("want every pair clean, got %d conflicting", rep.Conflicting())
+	}
+
+	must(t, r.Branch(t.Context(), "integration", "feature/a"))
+	_, err = r.Git(t.Context(), "merge", "--quiet", "--no-edit", "feature/b")
+	must(t, err)
+	must(t, r.Switch(t.Context(), "main"))
+	rep, err = check(t, r, "main", "integration", "feature/c")
+	must(t, err)
+	p := onlyPair(t, rep)
+	equal(t, "merge after integrating a and b", p.Merge, overlap.Conflict)
+	equal(t, "conflict paths", p.ConflictPaths, []string{"pkg/c.txt"})
+}
