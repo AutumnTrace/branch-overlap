@@ -63,7 +63,7 @@ The demo repository (built by [`internal/fixture/demo.go`](internal/fixture/demo
 
 Comparing the lists of changed files is not enough. It cannot tell two edits to different lines of a file (Git merges them) from two edits to the same line (conflict), and it misses conflicts that renames move to a path only one branch touched. So for every pair, `branch-overlap` asks Git to do the merge, in memory:
 
-1. `git version` must be 2.38 or newer, and a trivial `git merge-tree --write-tree -z --name-only <base> <base>` must succeed. Both are checked before any real work, so an unsupported Git fails with one message.
+1. `git version` must be 2.38 or newer, and a trivial `git merge-tree --write-tree -z --name-only <base> <base>` must succeed. Both are checked before any pair is compared, so an unsupported Git fails with one message.
 2. One `git for-each-ref` call resolves every `refs/heads/<branch>` at once. From then on only commit IDs are used, so a branch moving mid-check cannot mix two states.
 3. `git merge-base --is-ancestor` confirms the base is in every branch.
 4. `git diff-tree -r -z --name-only --no-renames <base> <tip>` lists each branch's changed paths, NUL-delimited, so names with spaces or non-ASCII characters arrive intact. With renames off, a rename counts as its old and its new path.
@@ -81,7 +81,7 @@ The directory-rename test shows why the merge matters. One branch moves `lib/a.t
 go test ./...
 ```
 
-That runs 42 tests and 6 subtests. The integration tests build real repositories with the installed `git` (the fixture builder is [`internal/fixture`](internal/fixture/fixture.go)) and pass every check through a helper that records refs, `HEAD`, a SHA-256 of the index file, `git status --porcelain=v1 -z`, `git worktree list` and merge-state files before and after, and fails if anything differs. A separate test changes each of those on purpose to show the snapshot notices.
+That runs 42 tests and 6 subtests. The integration tests build real repositories with the installed `git` (the fixture builder is [`internal/fixture`](internal/fixture/fixture.go)) and pass every check through a helper that records refs, `HEAD`, a SHA-256 of the index file, `git status --porcelain=v1 -z`, `git worktree list` and merge-state files before and after, and fails if anything differs. `TestSnapshotNoticesChanges` moves and adds a ref, switches `HEAD`, stages a file, edits the working tree and leaves a `MERGE_HEAD` behind, and checks that the snapshot catches each one.
 
 | Acceptance case | Test |
 | --- | --- |
