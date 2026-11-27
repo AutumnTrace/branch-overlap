@@ -427,8 +427,42 @@ func TestDemoCommitIDsAreStable(t *testing.T) {
 // demoIDs are the abbreviated commit IDs of the demo branches. They change
 // only when internal/fixture/demo.go changes.
 var demoIDs = map[string]string{
-	"main":            "427833e",
-	"feature/billing": "20e4064",
-	"feature/docs":    "a547f96",
-	"feature/login":   "3f62ece",
+	"main":            "3d10223",
+	"feature/billing": "3104dcd",
+	"feature/docs":    "f8e383c",
+	"feature/login":   "3a4a08c",
+}
+
+// merge-tree prints conflicted paths relative to the current directory, so
+// the check runs Git from the top of the working tree. Paths in the report
+// are always relative to the repository root.
+func TestPathsAreRepositoryRelativeFromASubdirectory(t *testing.T) {
+	t.Parallel()
+	r := newRepo(t, map[string]string{"web/app/main.txt": "a\nb\nc\n"})
+	branch(t, r, "feature/a", edit("notes.txt", lineEdited(3, "a"), "a"), edit("web/app/main.txt", "a\nB from a\nc\n", "a2"))
+	branch(t, r, "feature/b", edit("notes.txt", lineEdited(3, "b"), "b"), edit("web/app/main.txt", "a\nB from b\nc\n", "b2"))
+	fromRoot, err := check(t, r, "main", "feature/a", "feature/b")
+	must(t, err)
+	want := []string{"notes.txt", "web/app/main.txt"}
+	equal(t, "conflict paths from the root", onlyPair(t, fromRoot).ConflictPaths, want)
+
+	sub := fixture.Open(filepath.Join(r.Dir, "web", "app")).Runner()
+	fromSub, err := checkWith(t, r, sub, "main", "feature/a", "feature/b")
+	must(t, err)
+	equal(t, "report from web/app", fromSub, fromRoot)
+}
+
+func TestBareRepository(t *testing.T) {
+	t.Parallel()
+	r, err := fixture.Demo(t.Context(), filepath.Join(t.TempDir(), "demo"))
+	must(t, err)
+	bare := filepath.Join(t.TempDir(), "demo.git")
+	_, err = r.Git(t.Context(), "clone", "--quiet", "--bare", r.Dir, bare)
+	must(t, err)
+	fromBare, err := overlap.Check(t.Context(), fixture.Open(bare).Runner(),
+		overlap.Request{Base: fixture.DemoBase, Branches: fixture.DemoBranches})
+	must(t, err)
+	fromClone, err := check(t, r, fixture.DemoBase, fixture.DemoBranches...)
+	must(t, err)
+	equal(t, "report from the bare clone", fromBare, fromClone)
 }

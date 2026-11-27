@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "tool": {
+    "name": "branch-overlap",
+    "version": "test"
+  },
+  "git_version": "GIT",
+  "scope": "committed branch tips only; uncommitted changes in any worktree are not compared",
+  "base": {
+    "ref": "main",
+    "commit": "3d10223215e89406d75caedb71354b393dc40396",
+    "short": "3d10223"
+  },
+  "branches": [
+    {
+      "ref": "feature/billing",
+      "commit": "3104dcd92601273fc5e6fb1af78ef6bff087e85d",
+      "short": "3104dcd",
+      "changed_paths": [
+        "README.md",
+        "server/checkout.go",
+        "server/routes.go"
+      ]
+    },
+    {
+      "ref": "feature/docs",
+      "commit": "f8e383c05fcefdf8d6f1f5bd11f60c93f3e4db29",
+      "short": "f8e383c",
+      "changed_paths": [
+        "README.md",
+        "docs/setup.md"
+      ]
+    },
+    {
+      "ref": "feature/login",
+      "commit": "3a4a08c8b3a9940450d74c3e15584f6778ece324",
+      "short": "3a4a08c",
+      "changed_paths": [
+        "server/login.go",
+        "server/routes.go"
+      ]
+    }
+  ],
+  "pairs": [
+    {
+      "left": "feature/billing",
+      "right": "feature/docs",
+      "merge": "conflict",
+      "overlap_paths": [
+        "README.md"
+      ],
+      "conflict_paths": [
+        "README.md"
+      ],
+      "conflicts": [
+        {
+          "type": "CONFLICT (contents)",
+          "paths": [
+            "README.md"
+          ]
+        }
+      ],
+      "merged_tree": "f5566bc9f950aaa84dd8653e0664045aa12c141e"
+    },
+    {
+      "left": "feature/billing",
+      "right": "feature/login",
+      "merge": "clean",
+      "overlap_paths": [
+        "server/routes.go"
+      ],
+      "conflict_paths": [],
+      "conflicts": [],
+      "merged_tree": "8669764569e7948da7a3ac03faf6d216fb0129df"
+    },
+    {
+      "left": "feature/docs",
+      "right": "feature/login",
+      "merge": "clean",
+      "overlap_paths": [],
+      "conflict_paths": [],
+      "conflicts": [],
+      "merged_tree": "8cf9fa739bf900435af45b4a52cd5bcbdc68034d"
+    }
+  ],
+  "summary": {
+    "pairs": 3,
+    "conflicting": 1,
+    "shared_clean": 1,
+    "disjoint": 1
+  }
+}

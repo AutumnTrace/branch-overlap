@@ -1,0 +1,12 @@
+base    main             3d10223
+branch  feature/billing  3104dcd  3 changed paths
+branch  feature/docs     f8e383c  2 changed paths
+branch  feature/login    3a4a08c  2 changed paths
+
+PAIR                             MERGE     PATH              NOTE
+feature/billing + feature/docs   conflict  README.md         conflict (contents)
+feature/billing + feature/login  clean     server/routes.go  changed by both, merges cleanly
+feature/docs + feature/login     clean     -                 no shared paths
+
+1 of 3 pairs would conflict. Review feature/billing + feature/docs first.
+Compared committed tips only; uncommitted changes in worktrees are not included.

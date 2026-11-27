@@ -129,8 +129,14 @@ func Check(ctx context.Context, git Git, req Request) (*Report, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := ensureRepository(ctx, git); err != nil {
+	cdup, err := ensureRepository(ctx, git)
+	if err != nil {
 		return nil, err
+	}
+	if cdup != "" {
+		// merge-tree prints conflicted paths relative to the current
+		// directory; run everything from the top of the working tree.
+		git = atTopLevel{git: git, cdup: cdup}
 	}
 
 	base, tips, err := resolve(ctx, git, req.Base, names)
@@ -214,15 +220,29 @@ func probeVersion(ctx context.Context, git Git) (gitcmd.Version, error) {
 	return v, nil
 }
 
-func ensureRepository(ctx context.Context, git Git) error {
-	res, err := git.Run(ctx, "rev-parse", "--git-dir")
+// ensureRepository fails unless git runs inside a repository, and returns the
+// path from the current directory to the top of the working tree ("" at the
+// top, in a bare repository or inside the .git directory).
+func ensureRepository(ctx context.Context, git Git) (string, error) {
+	res, err := git.Run(ctx, "rev-parse", "--show-cdup")
 	if err != nil {
-		return err
+		return "", err
 	}
 	if res.ExitCode != 0 {
-		return inputErrorf("not a Git repository: %s", gitcmd.FirstLines(res.Stderr, 1))
+		return "", inputErrorf("not a Git repository: %s", gitcmd.FirstLines(res.Stderr, 1))
 	}
-	return nil
+	return strings.TrimRight(string(res.Stdout), "\r\n"), nil
+}
+
+// atTopLevel runs every command with -C <cdup>. Git applies successive -C
+// options relative to each other, so this composes with gitcmd.Runner.Dir.
+type atTopLevel struct {
+	git  Git
+	cdup string
+}
+
+func (a atTopLevel) Run(ctx context.Context, args ...string) (gitcmd.Result, error) {
+	return a.git.Run(ctx, append([]string{"-C", a.cdup}, args...)...)
 }
 
 // resolve reads every branch tip with one for-each-ref call, so each name is

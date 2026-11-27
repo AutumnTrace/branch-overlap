@@ -66,6 +66,9 @@ func Demo(ctx context.Context, dir string) (*Repo, error) {
 		step   Step
 	}{
 		{"", Step{Msg: "Start the catalogue", Write: map[string]string{
+			// Its own module, so a demo created inside a Go checkout stays
+			// out of that checkout's ./... patterns.
+			"go.mod":           "module example.com/corner-shop\n\ngo 1.26\n",
 			"README.md":        demoReadme,
 			"server/routes.go": demoRoutes,
 			"server/main.go":   "package main\n\nimport \"net/http\"\n\nfunc main() {\n\thttp.ListenAndServe(\"127.0.0.1:8080\", routes())\n}\n",
