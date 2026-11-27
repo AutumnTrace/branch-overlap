@@ -15,11 +15,13 @@ You need Go 1.26 or newer and Git 2.38 or newer. No remote, account or API key i
 ```sh
 git clone https://github.com/AutumnTrace/branch-overlap
 cd branch-overlap
-go run ./cmd/branch-overlap demo-repo demo
-go run ./cmd/branch-overlap check --repo demo main feature/login feature/billing feature/docs
+go build -o bin/ ./cmd/branch-overlap
+./bin/branch-overlap demo-repo demo
+cd demo
+../bin/branch-overlap check main feature/login feature/billing feature/docs
 ```
 
-The last command prints the table in the image and exits with status 1. The demo repository has fixed authors and commit times, so the short IDs match the image on every platform.
+The same lines work in bash and PowerShell. The last command prints the table in the image and exits with status 1 (`echo $?`, or `$LASTEXITCODE` in PowerShell). The demo repository has fixed authors and commit times, so the short IDs match the image on every platform. Build the binary rather than using `go run` for this: `go run` reports any non-zero exit as 1 and adds an `exit status` line to stderr, which hides the difference between a conflict (1) and an error (2).
 
 With a [release](https://github.com/AutumnTrace/branch-overlap/releases) binary on your `PATH`, the same example is:
 
@@ -129,8 +131,8 @@ CI runs the same tests on Linux, macOS and Windows, the race detector on Linux, 
 | Test | `go test ./...` |
 | Race detector (needs cgo) | `go test -race ./...` |
 | Lint | `gofmt -l . && go vet ./...` |
-| Create the demo repository | `go run ./cmd/branch-overlap demo-repo demo` |
-| Run the demo | `go run ./cmd/branch-overlap check --repo demo main feature/login feature/billing feature/docs` |
+| Create the demo repository | `./bin/branch-overlap demo-repo demo` |
+| Run the demo from the clone | `./bin/branch-overlap check --repo demo main feature/login feature/billing feature/docs` |
 | Accept changed golden output | `go test ./internal/cli -update` |
 | Regenerate the screenshot | `go run ./tools/termshot -html docs/media/check.html -png docs/media/check.png -chrome <path to Chrome or Chromium>` |
 | Build release assets locally | `go run ./tools/release -version 0.1.0 -out dist` |
